@@ -5,12 +5,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description"
-        content="Autonomous Pantry Assistant running on Arduino UNO Q for low-vision object and text identification with browser speech synthesis.">
+        content="Autonomous Pantry Assistant running on Arduino UNO Q for low-vision object, barcode and text identification with browser speech synthesis.">
     <meta property="og:title" content="Pantry Assistant">
     <meta property="og:description"
-        content="Real-time pantry item recognition with Edge Impulse machine learning, RapidOCR, and browser audio readout.">
+        content="Real-time pantry item recognition with Open Food Facts barcodes, Edge Impulse machine learning, RapidOCR, and browser audio readout.">
     <meta property="og:type" content="website">
-    <title>Pantry Assistant - Arduino UNO Q</title>
+    <title>Pantry Assistant v2.0 - Arduino UNO Q</title>
     <!-- Font Awesome Icons CDN -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
     <style>
@@ -47,6 +47,7 @@
             --accent-primary-hover: #005bb5;
             --accent-success: #1b873f;
             --accent-danger: #c92a2a;
+            --accent-barcode: #d97706;
             --focus-ring: 0 0 0 3px rgba(0, 113, 227, 0.35);
         }
 
@@ -64,6 +65,7 @@
                 --accent-primary-hover: #147ce5;
                 --accent-success: #30d158;
                 --accent-danger: #ff453a;
+                --accent-barcode: #fbbf24;
                 --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
                 --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.5);
                 --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.6);
@@ -361,6 +363,9 @@
             text-transform: uppercase;
             background-color: var(--bg-surface);
             color: var(--text-secondary);
+            display: inline-flex;
+            align-items: center;
+            gap: var(--space-1);
         }
 
         .badge-model {
@@ -371,6 +376,11 @@
         .badge-ocr {
             border-color: var(--accent-primary);
             color: var(--accent-primary);
+        }
+
+        .badge-barcode {
+            border-color: var(--accent-barcode);
+            color: var(--accent-barcode);
         }
 
         .result-text {
@@ -388,6 +398,8 @@
             justify-content: space-between;
             font-size: 0.8125rem;
             color: var(--text-secondary);
+            flex-wrap: wrap;
+            gap: var(--space-1);
         }
 
         .form-grid {
@@ -499,7 +511,10 @@
     <div class="container">
         <header class="app-header">
             <div class="header-brand">
-                <h1><i class="fa-solid fa-basket-shopping" aria-hidden="true"></i> Pantry assistant</h1>
+                <h1>
+                    <i class="fa-solid fa-basket-shopping" aria-hidden="true"></i> Pantry assistant
+                    <span class="badge" style="font-size: 0.75rem; border-color: var(--border-default);">v2.0</span>
+                </h1>
             </div>
             <div class="header-controls">
                 <button id="btn-audio-toggle" type="button" class="btn btn-secondary" aria-pressed="false">
@@ -521,10 +536,22 @@
                     <div id="target-box" class="target-box" aria-hidden="true"></div>
                 </div>
 
-                <div class="form-item">
-                    <label for="camera-select"><i class="fa-solid fa-camera" aria-hidden="true"></i> Video Input
-                        Device</label>
-                    <select id="camera-select" aria-label="Select Video Camera Device"></select>
+                <div class="form-grid">
+                    <div class="form-item">
+                        <label for="camera-select"><i class="fa-solid fa-camera" aria-hidden="true"></i> Video Input
+                            Device</label>
+                        <select id="camera-select" aria-label="Select Video Camera Device"></select>
+                    </div>
+
+                    <div class="form-item">
+                        <label for="mode-select"><i class="fa-solid fa-layer-group" aria-hidden="true"></i> Recognition Mode</label>
+                        <select id="mode-select" aria-label="Select Recognition Pipeline Mode">
+                            <option value="auto">Smart Auto (Barcode &rarr; Model &rarr; OCR)</option>
+                            <option value="barcode">Barcode &middot; Open Food Facts</option>
+                            <option value="model">Edge Impulse ML Model</option>
+                            <option value="ocr">RapidOCR Text Reader</option>
+                        </select>
+                    </div>
                 </div>
 
                 <div class="telemetry-group">
@@ -541,7 +568,7 @@
 
                     <div class="range-legend" aria-hidden="true">
                         <span>0 mm</span>
-                        <span>Optimal: 250 mm - 450 mm</span>
+                        <span>Optimal: 250 mm - 500 mm</span>
                         <span>600 mm+</span>
                     </div>
                 </div>
@@ -550,8 +577,7 @@
             <div style="display: flex; flex-direction: column; gap: var(--space-4);">
                 <section class="card" aria-labelledby="heading-detection">
                     <div class="card-title-row">
-                        <h2 id="heading-detection"><i class="fa-solid fa-eye" aria-hidden="true"></i> Latest Recognition
-                        </h2>
+                        <h2 id="heading-detection"><i class="fa-solid fa-eye" aria-hidden="true"></i> Latest Recognition</h2>
                         <div style="display: flex; gap: var(--space-2); flex-wrap: wrap;">
                             <button id="btn-force-detect" type="button" class="btn btn-primary">
                                 <i class="fa-solid fa-bolt" aria-hidden="true"></i> Force detection
@@ -568,10 +594,9 @@
                                 Awaiting Item</span>
                             <span id="result-timestamp" class="history-sub">--:--:--</span>
                         </div>
-                        <div id="result-value" class="result-text">Place an item 25 to 45 cm in front of camera</div>
+                        <div id="result-value" class="result-text">Place an item 25 to 50 cm in front of camera</div>
                         <div class="result-info">
-                            <span id="result-detail"><i class="fa-solid fa-microchip" aria-hidden="true"></i> Inference
-                                Pipeline: Edge Impulse / RapidOCR</span>
+                            <span id="result-detail"><i class="fa-solid fa-microchip" aria-hidden="true"></i> Pipeline: Open Food Facts / Edge Impulse / RapidOCR</span>
                             <span id="result-time" class="history-sub">0.000 s</span>
                         </div>
                     </div>
@@ -579,6 +604,9 @@
                     <div class="button-bar">
                         <button id="btn-test-voice" type="button" class="btn btn-secondary">
                             <i class="fa-solid fa-play" aria-hidden="true"></i> Test Voice
+                        </button>
+                        <button id="btn-sim-barcode" type="button" class="btn btn-secondary">
+                            <i class="fa-solid fa-barcode" aria-hidden="true"></i> Simulate Barcode
                         </button>
                         <button id="btn-sim-model" type="button" class="btn btn-secondary">
                             <i class="fa-solid fa-brain" aria-hidden="true"></i> Simulate Model
@@ -591,8 +619,7 @@
 
                 <section class="card" aria-labelledby="heading-speech">
                     <div class="card-title-row">
-                        <h2 id="heading-speech"><i class="fa-solid fa-sliders" aria-hidden="true"></i> Voice
-                            Configuration</h2>
+                        <h2 id="heading-speech"><i class="fa-solid fa-sliders" aria-hidden="true"></i> Voice Configuration</h2>
                         <span id="audio-state-text" class="live-indicator"><i class="fa-solid fa-volume-xmark"
                                 aria-hidden="true"></i> Audio Muted</span>
                     </div>
@@ -620,8 +647,7 @@
 
                 <section class="card" aria-labelledby="heading-history">
                     <div class="card-title-row">
-                        <h2 id="heading-history"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i>
-                            Recognition Log</h2>
+                        <h2 id="heading-history"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> Recognition Log</h2>
                         <span id="history-total" class="live-indicator"><i class="fa-solid fa-list-check"
                                 aria-hidden="true"></i> 0 events</span>
                     </div>
@@ -636,6 +662,13 @@
                 </section>
             </div>
         </main>
+
+        <footer class="app-footer">
+            <p>Pantry Assistant v2.0 &middot; Arduino UNO Q</p>
+            <p style="margin-top: var(--space-1); font-size: 0.75rem;">
+                Product data sourced from <a href="https://world.openfoodfacts.org/" target="_blank" rel="noopener noreferrer" style="color: inherit; text-decoration: underline;">Open Food Facts</a> under the <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener noreferrer" style="color: inherit; text-decoration: underline;">Open Database License (ODbL)</a>.
+            </p>
+        </footer>
     </div>
 
     <script type="module">
@@ -657,11 +690,14 @@
         const forceDetectBtn = document.getElementById('btn-force-detect');
         const repeatBtn = document.getElementById('btn-repeat');
         const testVoiceBtn = document.getElementById('btn-test-voice');
+        const simBarcodeBtn = document.getElementById('btn-sim-barcode');
         const simModelBtn = document.getElementById('btn-sim-model');
         const simOcrBtn = document.getElementById('btn-sim-ocr');
 
         const cameraSelect = document.getElementById('camera-select');
+        const modeSelect = document.getElementById('mode-select');
         let currentCameraIndex = 0;
+        let currentMode = 'auto';
 
         const systemStatus = document.getElementById('system-status');
         const distanceReadout = document.getElementById('distance-readout');
@@ -707,6 +743,22 @@
                 .catch(() => { });
         });
 
+        modeSelect.addEventListener('change', () => {
+            const selectedMode = modeSelect.value;
+            fetch('/api/mode', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ mode: selectedMode })
+            })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.status === 'ok') {
+                        currentMode = data.mode;
+                    }
+                })
+                .catch(() => { });
+        });
+
         const resultBadge = document.getElementById('result-badge');
         const resultTimestamp = document.getElementById('result-timestamp');
         const resultValue = document.getElementById('result-value');
@@ -728,11 +780,16 @@
 
             voiceSelect.innerHTML = '';
 
-            // Prioritize English voice (en-US / en-GB), then any English, then system default
             let defaultIndex = availableVoices.findIndex(v => {
                 const lang = (v.lang || '').replace('_', '-').toLowerCase();
-                return lang === 'en-us' || lang === 'en-gb';
+                return lang === 'es-es' || lang.startsWith('es');
             });
+            if (defaultIndex === -1) {
+                defaultIndex = availableVoices.findIndex(v => {
+                    const lang = (v.lang || '').replace('_', '-').toLowerCase();
+                    return lang === 'en-us' || lang === 'en-gb';
+                });
+            }
             if (defaultIndex === -1) {
                 defaultIndex = availableVoices.findIndex(v => (v.lang || '').toLowerCase().startsWith('en'));
             }
@@ -824,7 +881,6 @@
                 })
                 .then(data => {
                     if (data && data.detection) {
-                        // Reset lastSpokenDetection so forced detection is ALWAYS spoken aloud
                         lastSpokenDetection = "";
                         applyTelemetry({
                             distance: data.distance > 0 ? data.distance : 300,
@@ -864,7 +920,7 @@
                 const ratio = Math.min(100, Math.max(0, (dist / 600) * 100));
                 rangeMarker.style.left = `${ratio}%`;
 
-                if (dist >= 200 && dist <= 400) {
+                if (dist >= 250 && dist <= 500) {
                     targetBox.classList.add('active-range');
                 } else {
                     targetBox.classList.remove('active-range');
@@ -884,7 +940,7 @@
             historyTotal.innerHTML = `<i class="fa-solid fa-list-check" aria-hidden="true"></i> ${recognitionHistory.length} events`;
 
             historyContainer.innerHTML = '';
-            recognitionHistory.forEach((item, index) => {
+            recognitionHistory.forEach((item) => {
                 const row = document.createElement('div');
                 row.className = 'history-entry';
 
@@ -910,7 +966,7 @@
                 replayBtn.innerHTML = '<i class="fa-solid fa-volume-high" aria-hidden="true"></i> Listen';
                 replayBtn.addEventListener('click', () => {
                     if (!isAudioEnabled) toggleAudio();
-                    const phrase = item.type === 'model' ? `Detected: ${item.title}` : `Text detected: ${item.title}`;
+                    const phrase = item.type === 'ocr' ? `Text detected: ${item.title}` : `Detected: ${item.title}`;
                     speak(phrase);
                 });
 
@@ -935,6 +991,13 @@
                 resultTime.textContent = `${data.time.toFixed(3)} s`;
             }
 
+            if (typeof data.mode === 'string' && data.mode !== currentMode) {
+                currentMode = data.mode;
+                if (modeSelect.value !== currentMode) {
+                    modeSelect.value = currentMode;
+                }
+            }
+
             if (typeof data.camera_index === 'number' && data.camera_index !== currentCameraIndex) {
                 currentCameraIndex = data.camera_index;
                 if (cameraSelect.value !== String(currentCameraIndex)) {
@@ -947,10 +1010,26 @@
                 const d = data.detection;
                 resultTimestamp.textContent = new Date().toLocaleTimeString();
 
-                const currentText = (d.type === 'model' ? (d.label || '') : (d.label || d.text || '')).trim();
+                const currentText = (d.label || d.text || '').trim();
                 const isSameAsPrevious = lastSpokenDetection !== "" && (currentText.toLowerCase() === lastSpokenDetection.toLowerCase());
 
-                if (d.type === 'model') {
+                if (d.type === 'barcode') {
+                    resultBadge.className = 'badge badge-barcode';
+                    resultBadge.innerHTML = '<i class="fa-solid fa-barcode" aria-hidden="true"></i> Open Food Facts';
+                    resultValue.textContent = d.label;
+                    const brandStr = d.brand ? ` &middot; ${d.brand}` : '';
+                    const barcodeStr = d.barcode ? `Barcode: ${d.barcode}${brandStr}` : 'Barcode detected';
+                    resultDetail.innerHTML = `${barcodeStr} &middot; <a href="https://world.openfoodfacts.org/product/${d.barcode}" target="_blank" rel="noopener noreferrer" style="color: inherit; text-decoration: underline;">Open Food Facts</a>`;
+
+                    const phrase = d.spoken_text || `Detected: ${d.label}`;
+                    lastSpokenMessage = phrase;
+
+                    if (!isSameAsPrevious) {
+                        appendHistory(d.label, 'barcode', `Barcode: ${d.barcode || 'N/A'}`);
+                        speak(phrase);
+                        lastSpokenDetection = currentText;
+                    }
+                } else if (d.type === 'model') {
                     resultBadge.className = 'badge badge-model';
                     resultBadge.innerHTML = '<i class="fa-solid fa-brain" aria-hidden="true"></i> Edge Impulse Model';
                     resultValue.textContent = d.label;
@@ -991,6 +1070,39 @@
                 .then(data => applyTelemetry(data))
                 .catch(() => { });
         }
+
+        simBarcodeBtn.addEventListener('click', () => {
+            fetch('/api/test_detection?type=barcode&sample=garbanzos')
+                .then(res => res.json())
+                .then(data => {
+                    if (data && data.detection) {
+                        applyTelemetry({
+                            distance: 300,
+                            status: 'Barcode scanned. Querying Open Food Facts...',
+                            time: 0.082,
+                            detection: data.detection
+                        });
+                    }
+                })
+                .catch(() => {
+                    applyTelemetry({
+                        distance: 300,
+                        status: 'Barcode: Garbanzo Cocido Extra (Luengo)',
+                        time: 0.082,
+                        detection: {
+                            id: Date.now(),
+                            type: 'barcode',
+                            label: 'Garbanzo Cocido Extra',
+                            brand: 'Luengo',
+                            barcode: '8410293012841',
+                            score: 1.0,
+                            text: 'Barcode: Garbanzo Cocido Extra (Luengo)',
+                            spoken_text: 'Detected: Garbanzo Cocido Extra, Luengo',
+                            timestamp: Date.now() / 1000
+                        }
+                    });
+                });
+        });
 
         simModelBtn.addEventListener('click', () => {
             applyTelemetry({

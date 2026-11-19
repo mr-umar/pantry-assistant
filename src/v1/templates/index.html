@@ -1,0 +1,1042 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description"
+        content="Autonomous Pantry Assistant running on Arduino UNO Q for low-vision object and text identification with browser speech synthesis.">
+    <meta property="og:title" content="Pantry Assistant">
+    <meta property="og:description"
+        content="Real-time pantry item recognition with Edge Impulse machine learning, RapidOCR, and browser audio readout.">
+    <meta property="og:type" content="website">
+    <title>Pantry Assistant - Arduino UNO Q</title>
+    <!-- Font Awesome Icons CDN -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <style>
+        :root {
+            --space-1: 4px;
+            --space-2: 8px;
+            --space-3: 16px;
+            --space-4: 24px;
+            --space-5: 32px;
+            --space-6: 40px;
+            --space-7: 48px;
+            --space-8: 64px;
+
+            --radius-base: 6px;
+            --radius-lg: 10px;
+
+            --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
+            --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.08), 0 2px 4px -2px rgba(0, 0, 0, 0.04);
+            --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.08), 0 4px 6px -4px rgba(0, 0, 0, 0.03);
+
+            --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            --font-heading: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            --font-mono: "SF Mono", "JetBrains Mono", Menlo, Monaco, Consolas, monospace;
+
+            --bg-canvas: #f5f5f7;
+            --bg-surface: #ffffff;
+            --bg-subtle: #ebebed;
+            --border-default: #d2d2d7;
+            --border-strong: #86868b;
+            --text-primary: #1d1d1f;
+            --text-secondary: #515154;
+            --text-muted: #86868b;
+            --accent-primary: #0071e3;
+            --accent-primary-hover: #005bb5;
+            --accent-success: #1b873f;
+            --accent-danger: #c92a2a;
+            --focus-ring: 0 0 0 3px rgba(0, 113, 227, 0.35);
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --bg-canvas: #000000;
+                --bg-surface: #1c1c1e;
+                --bg-subtle: #2c2c2e;
+                --border-default: #38383a;
+                --border-strong: #636366;
+                --text-primary: #f5f5f7;
+                --text-secondary: #a1a1a6;
+                --text-muted: #86868b;
+                --accent-primary: #2997ff;
+                --accent-primary-hover: #147ce5;
+                --accent-success: #30d158;
+                --accent-danger: #ff453a;
+                --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+                --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.5);
+                --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.6);
+                --focus-ring: 0 0 0 3px rgba(41, 151, 255, 0.35);
+            }
+        }
+
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: var(--font-ui);
+            background-color: var(--bg-canvas);
+            color: var(--text-primary);
+            line-height: 1.5;
+            min-height: 100vh;
+            padding: var(--space-4);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1200px;
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-4);
+        }
+
+        header.app-header {
+            background-color: var(--bg-surface);
+            border: 1px solid var(--border-default);
+            border-radius: var(--radius-lg);
+            padding: var(--space-4);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: var(--space-3);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .header-brand h1 {
+            font-family: var(--font-heading);
+            font-size: 1.25rem;
+            font-weight: 700;
+            letter-spacing: -0.01em;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            gap: var(--space-2);
+        }
+
+        .header-brand p {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+        }
+
+        .header-controls {
+            display: flex;
+            align-items: center;
+            gap: var(--space-2);
+        }
+
+        .btn {
+            font-family: var(--font-ui);
+            font-size: 0.875rem;
+            font-weight: 600;
+            padding: var(--space-2) var(--space-3);
+            border-radius: var(--radius-base);
+            border: 1px solid transparent;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: var(--space-2);
+            text-decoration: none;
+            transition: background-color 0.15s ease, border-color 0.15s ease;
+        }
+
+        .btn:focus-visible {
+            outline: none;
+            box-shadow: var(--focus-ring);
+        }
+
+        .btn-primary {
+            background-color: var(--accent-primary);
+            color: #ffffff;
+        }
+
+        .btn-primary:hover {
+            background-color: var(--accent-primary-hover);
+        }
+
+        .btn-secondary {
+            background-color: var(--bg-subtle);
+            color: var(--text-primary);
+            border-color: var(--border-default);
+        }
+
+        .btn-secondary:hover {
+            border-color: var(--border-strong);
+        }
+
+        .btn-audio-active {
+            background-color: var(--accent-success);
+            color: #ffffff;
+        }
+
+        .btn-audio-active:hover {
+            background-color: #166d33;
+        }
+
+        .main-layout {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: var(--space-4);
+        }
+
+        @media (min-width: 900px) {
+            .main-layout {
+                grid-template-columns: 1.35fr 1fr;
+            }
+        }
+
+        .card {
+            background-color: var(--bg-surface);
+            border: 1px solid var(--border-default);
+            border-radius: var(--radius-lg);
+            padding: var(--space-4);
+            box-shadow: var(--shadow-sm);
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-3);
+        }
+
+        .card-title-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border-default);
+            padding-bottom: var(--space-2);
+        }
+
+        .card-title-row h2 {
+            font-family: var(--font-heading);
+            font-size: 1rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            gap: var(--space-2);
+        }
+
+        .live-indicator {
+            font-family: var(--font-mono);
+            font-size: 0.75rem;
+            font-weight: 700;
+            padding: var(--space-1) var(--space-2);
+            border-radius: var(--radius-base);
+            border: 1px solid var(--border-default);
+            background-color: var(--bg-subtle);
+            color: var(--text-secondary);
+            display: inline-flex;
+            align-items: center;
+            gap: var(--space-1);
+        }
+
+        .video-container {
+            width: 100%;
+            aspect-ratio: 16 / 9;
+            background-color: #000000;
+            border-radius: var(--radius-base);
+            border: 1px solid var(--border-default);
+            overflow: hidden;
+            position: relative;
+        }
+
+        .video-container img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        .target-box {
+            position: absolute;
+            inset: 20%;
+            border: 2px dashed var(--border-default);
+            border-radius: var(--radius-base);
+            pointer-events: none;
+            transition: border-color 0.2s ease;
+        }
+
+        .target-box.active-range {
+            border-color: var(--accent-success);
+        }
+
+        .telemetry-group {
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-2);
+            background-color: var(--bg-subtle);
+            padding: var(--space-3);
+            border-radius: var(--radius-base);
+            border: 1px solid var(--border-default);
+        }
+
+        .telemetry-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+        }
+
+        .telemetry-label {
+            font-size: 0.8125rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            display: flex;
+            align-items: center;
+            gap: var(--space-2);
+        }
+
+        .telemetry-value {
+            font-family: var(--font-mono);
+            font-size: 1.125rem;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .range-track {
+            position: relative;
+            height: var(--space-2);
+            background-color: var(--border-default);
+            border-radius: var(--radius-base);
+            overflow: hidden;
+        }
+
+        .range-highlight {
+            position: absolute;
+            left: 33.33%;
+            width: 33.33%;
+            height: 100%;
+            background-color: var(--accent-success);
+            opacity: 0.35;
+        }
+
+        .range-marker {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            width: 4px;
+            background-color: var(--accent-primary);
+            border-radius: var(--radius-base);
+            transform: translateX(-50%);
+            transition: left 0.15s ease-out;
+        }
+
+        .range-legend {
+            display: flex;
+            justify-content: space-between;
+            font-family: var(--font-mono);
+            font-size: 0.6875rem;
+            color: var(--text-muted);
+        }
+
+        .result-panel {
+            background-color: var(--bg-subtle);
+            border: 1px solid var(--border-default);
+            border-radius: var(--radius-base);
+            padding: var(--space-3);
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-2);
+        }
+
+        .result-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .badge {
+            font-size: 0.75rem;
+            font-weight: 700;
+            padding: var(--space-1) var(--space-2);
+            border-radius: var(--radius-base);
+            border: 1px solid var(--border-default);
+            text-transform: uppercase;
+            background-color: var(--bg-surface);
+            color: var(--text-secondary);
+        }
+
+        .badge-model {
+            border-color: var(--accent-success);
+            color: var(--accent-success);
+        }
+
+        .badge-ocr {
+            border-color: var(--accent-primary);
+            color: var(--accent-primary);
+        }
+
+        .result-text {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            word-break: break-word;
+            min-height: 2rem;
+            display: flex;
+            align-items: center;
+        }
+
+        .result-info {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.8125rem;
+            color: var(--text-secondary);
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: var(--space-3);
+        }
+
+        @media (min-width: 600px) {
+            .form-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        .form-item {
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-1);
+        }
+
+        .form-item-full {
+            grid-column: 1 / -1;
+        }
+
+        label {
+            font-size: 0.8125rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            display: flex;
+            align-items: center;
+            gap: var(--space-2);
+        }
+
+        select,
+        input[type="range"] {
+            font-family: var(--font-ui);
+            font-size: 0.875rem;
+            padding: var(--space-2);
+            background-color: var(--bg-subtle);
+            border: 1px solid var(--border-default);
+            border-radius: var(--radius-base);
+            color: var(--text-primary);
+            outline: none;
+        }
+
+        select:focus-visible,
+        input[type="range"]:focus-visible {
+            box-shadow: var(--focus-ring);
+        }
+
+        .button-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: var(--space-2);
+        }
+
+        .history-container {
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-2);
+            max-height: 220px;
+            overflow-y: auto;
+        }
+
+        .history-entry {
+            background-color: var(--bg-subtle);
+            border: 1px solid var(--border-default);
+            border-radius: var(--radius-base);
+            padding: var(--space-2) var(--space-3);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: var(--space-2);
+        }
+
+        .history-text {
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .history-sub {
+            font-family: var(--font-mono);
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+
+        footer.app-footer {
+            border-top: 1px solid var(--border-default);
+            padding-top: var(--space-3);
+            text-align: center;
+            font-size: 0.8125rem;
+            color: var(--text-muted);
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            * {
+                transition: none !important;
+                animation: none !important;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <header class="app-header">
+            <div class="header-brand">
+                <h1><i class="fa-solid fa-basket-shopping" aria-hidden="true"></i> Pantry assistant</h1>
+            </div>
+            <div class="header-controls">
+                <button id="btn-audio-toggle" type="button" class="btn btn-secondary" aria-pressed="false">
+                    <i class="fa-solid fa-volume-xmark" aria-hidden="true"></i> Enable browser audio
+                </button>
+            </div>
+        </header>
+
+        <main class="main-layout">
+            <section class="card" aria-labelledby="heading-camera">
+                <div class="card-title-row">
+                    <h2 id="heading-camera"><i class="fa-solid fa-video" aria-hidden="true"></i> Camera Feed</h2>
+                    <span id="system-status" class="live-indicator"><i class="fa-solid fa-circle-dot"
+                            aria-hidden="true"></i> Standby</span>
+                </div>
+
+                <div class="video-container">
+                    <img id="camera-stream" src="/videofeed" alt="Live camera feed for pantry item identification">
+                    <div id="target-box" class="target-box" aria-hidden="true"></div>
+                </div>
+
+                <div class="form-item">
+                    <label for="camera-select"><i class="fa-solid fa-camera" aria-hidden="true"></i> Video Input
+                        Device</label>
+                    <select id="camera-select" aria-label="Select Video Camera Device"></select>
+                </div>
+
+                <div class="telemetry-group">
+                    <div class="telemetry-header">
+                        <span class="telemetry-label"><i class="fa-solid fa-ruler-horizontal" aria-hidden="true"></i>
+                            ToF Distance Sensor</span>
+                        <span class="telemetry-value"><span id="distance-readout">--</span> mm</span>
+                    </div>
+
+                    <div class="range-track" aria-hidden="true">
+                        <div class="range-highlight"></div>
+                        <div id="range-marker" class="range-marker" style="left: 0%;"></div>
+                    </div>
+
+                    <div class="range-legend" aria-hidden="true">
+                        <span>0 mm</span>
+                        <span>Optimal: 250 mm - 450 mm</span>
+                        <span>600 mm+</span>
+                    </div>
+                </div>
+            </section>
+
+            <div style="display: flex; flex-direction: column; gap: var(--space-4);">
+                <section class="card" aria-labelledby="heading-detection">
+                    <div class="card-title-row">
+                        <h2 id="heading-detection"><i class="fa-solid fa-eye" aria-hidden="true"></i> Latest Recognition
+                        </h2>
+                        <div style="display: flex; gap: var(--space-2); flex-wrap: wrap;">
+                            <button id="btn-force-detect" type="button" class="btn btn-primary">
+                                <i class="fa-solid fa-bolt" aria-hidden="true"></i> Force detection
+                            </button>
+                            <button id="btn-repeat" type="button" class="btn btn-secondary">
+                                <i class="fa-solid fa-rotate-right" aria-hidden="true"></i> Repeat Audio
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="result-panel">
+                        <div class="result-meta">
+                            <span id="result-badge" class="badge"><i class="fa-regular fa-clock" aria-hidden="true"></i>
+                                Awaiting Item</span>
+                            <span id="result-timestamp" class="history-sub">--:--:--</span>
+                        </div>
+                        <div id="result-value" class="result-text">Place an item 25 to 45 cm in front of camera</div>
+                        <div class="result-info">
+                            <span id="result-detail"><i class="fa-solid fa-microchip" aria-hidden="true"></i> Inference
+                                Pipeline: Edge Impulse / RapidOCR</span>
+                            <span id="result-time" class="history-sub">0.000 s</span>
+                        </div>
+                    </div>
+
+                    <div class="button-bar">
+                        <button id="btn-test-voice" type="button" class="btn btn-secondary">
+                            <i class="fa-solid fa-play" aria-hidden="true"></i> Test Voice
+                        </button>
+                        <button id="btn-sim-model" type="button" class="btn btn-secondary">
+                            <i class="fa-solid fa-brain" aria-hidden="true"></i> Simulate Model
+                        </button>
+                        <button id="btn-sim-ocr" type="button" class="btn btn-secondary">
+                            <i class="fa-solid fa-font" aria-hidden="true"></i> Simulate OCR
+                        </button>
+                    </div>
+                </section>
+
+                <section class="card" aria-labelledby="heading-speech">
+                    <div class="card-title-row">
+                        <h2 id="heading-speech"><i class="fa-solid fa-sliders" aria-hidden="true"></i> Voice
+                            Configuration</h2>
+                        <span id="audio-state-text" class="live-indicator"><i class="fa-solid fa-volume-xmark"
+                                aria-hidden="true"></i> Audio Muted</span>
+                    </div>
+
+                    <div class="form-grid">
+                        <div class="form-item form-item-full">
+                            <label for="voice-select"><i class="fa-solid fa-microphone-lines" aria-hidden="true"></i>
+                                System Speech Voice</label>
+                            <select id="voice-select"></select>
+                        </div>
+
+                        <div class="form-item">
+                            <label for="speech-rate"><i class="fa-solid fa-gauge-high" aria-hidden="true"></i> Speech
+                                Rate: <span id="rate-display">1.0x</span></label>
+                            <input type="range" id="speech-rate" min="0.6" max="1.6" step="0.1" value="1.0">
+                        </div>
+
+                        <div class="form-item">
+                            <label for="speech-volume"><i class="fa-solid fa-volume-low" aria-hidden="true"></i> Volume:
+                                <span id="volume-display">100%</span></label>
+                            <input type="range" id="speech-volume" min="0.1" max="1.0" step="0.05" value="1.0">
+                        </div>
+                    </div>
+                </section>
+
+                <section class="card" aria-labelledby="heading-history">
+                    <div class="card-title-row">
+                        <h2 id="heading-history"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i>
+                            Recognition Log</h2>
+                        <span id="history-total" class="live-indicator"><i class="fa-solid fa-list-check"
+                                aria-hidden="true"></i> 0 events</span>
+                    </div>
+
+                    <div id="history-container" class="history-container">
+                        <div
+                            style="text-align: center; color: var(--text-muted); font-size: 0.875rem; padding: var(--space-4);">
+                            <i class="fa-regular fa-clipboard" aria-hidden="true" style="margin-right: 6px;"></i> No
+                            recognition events logged yet
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <script type="module">
+        let isAudioEnabled = false;
+        let lastHandledId = -1;
+        let availableVoices = [];
+        let selectedVoice = null;
+        let lastSpokenMessage = "";
+        let lastSpokenDetection = "";
+        const recognitionHistory = [];
+
+        const audioToggleBtn = document.getElementById('btn-audio-toggle');
+        const audioStateText = document.getElementById('audio-state-text');
+        const voiceSelect = document.getElementById('voice-select');
+        const rateSlider = document.getElementById('speech-rate');
+        const volumeSlider = document.getElementById('speech-volume');
+        const rateDisplay = document.getElementById('rate-display');
+        const volumeDisplay = document.getElementById('volume-display');
+        const forceDetectBtn = document.getElementById('btn-force-detect');
+        const repeatBtn = document.getElementById('btn-repeat');
+        const testVoiceBtn = document.getElementById('btn-test-voice');
+        const simModelBtn = document.getElementById('btn-sim-model');
+        const simOcrBtn = document.getElementById('btn-sim-ocr');
+
+        const cameraSelect = document.getElementById('camera-select');
+        let currentCameraIndex = 0;
+
+        const systemStatus = document.getElementById('system-status');
+        const distanceReadout = document.getElementById('distance-readout');
+        const rangeMarker = document.getElementById('range-marker');
+        const targetBox = document.getElementById('target-box');
+
+        function loadCameras() {
+            fetch('/api/cameras')
+                .then(res => res.json())
+                .then(data => {
+                    cameraSelect.innerHTML = '';
+                    currentCameraIndex = data.current_index;
+                    if (data.cameras && data.cameras.length) {
+                        data.cameras.forEach(cam => {
+                            const opt = document.createElement('option');
+                            opt.value = cam.index;
+                            opt.textContent = cam.name;
+                            if (cam.index === data.current_index) {
+                                opt.selected = true;
+                            }
+                            cameraSelect.appendChild(opt);
+                        });
+                    } else {
+                        const opt = document.createElement('option');
+                        opt.value = 0;
+                        opt.textContent = 'Default Camera (/dev/video0)';
+                        cameraSelect.appendChild(opt);
+                    }
+                })
+                .catch(() => { });
+        }
+
+        cameraSelect.addEventListener('change', () => {
+            const selectedIdx = parseInt(cameraSelect.value, 10);
+            systemStatus.innerHTML = '<i class="fa-solid fa-arrows-rotate fa-spin" aria-hidden="true"></i> Switching Camera...';
+            fetch(`/api/camera?index=${selectedIdx}`, { method: 'POST' })
+                .then(res => res.json())
+                .then(data => {
+                    currentCameraIndex = data.current_index;
+                    const streamImg = document.getElementById('camera-stream');
+                    streamImg.src = '/videofeed?t=' + Date.now();
+                })
+                .catch(() => { });
+        });
+
+        const resultBadge = document.getElementById('result-badge');
+        const resultTimestamp = document.getElementById('result-timestamp');
+        const resultValue = document.getElementById('result-value');
+        const resultDetail = document.getElementById('result-detail');
+        const resultTime = document.getElementById('result-time');
+
+        const historyContainer = document.getElementById('history-container');
+        const historyTotal = document.getElementById('history-total');
+
+        function loadVoices() {
+            if (!('speechSynthesis' in window)) {
+                audioToggleBtn.disabled = true;
+                audioToggleBtn.textContent = 'Voice synthesis unavailable';
+                return;
+            }
+
+            availableVoices = window.speechSynthesis.getVoices();
+            if (!availableVoices.length) return;
+
+            voiceSelect.innerHTML = '';
+
+            // Prioritize English voice (en-US / en-GB), then any English, then system default
+            let defaultIndex = availableVoices.findIndex(v => {
+                const lang = (v.lang || '').replace('_', '-').toLowerCase();
+                return lang === 'en-us' || lang === 'en-gb';
+            });
+            if (defaultIndex === -1) {
+                defaultIndex = availableVoices.findIndex(v => (v.lang || '').toLowerCase().startsWith('en'));
+            }
+            if (defaultIndex === -1) {
+                defaultIndex = availableVoices.findIndex(v => v.default);
+            }
+            if (defaultIndex === -1) {
+                defaultIndex = 0;
+            }
+
+            availableVoices.forEach((voice, index) => {
+                const opt = document.createElement('option');
+                opt.value = index;
+                opt.textContent = `${voice.name} (${voice.lang})${voice.default ? ' - Default' : ''}`;
+                voiceSelect.appendChild(opt);
+            });
+
+            voiceSelect.selectedIndex = defaultIndex;
+            selectedVoice = availableVoices[defaultIndex];
+        }
+
+        voiceSelect.addEventListener('change', () => {
+            const idx = parseInt(voiceSelect.value, 10);
+            if (!isNaN(idx) && availableVoices[idx]) {
+                selectedVoice = availableVoices[idx];
+            }
+        });
+
+        rateSlider.addEventListener('input', () => {
+            rateDisplay.textContent = `${parseFloat(rateSlider.value).toFixed(1)}x`;
+        });
+
+        volumeSlider.addEventListener('input', () => {
+            volumeDisplay.textContent = `${Math.round(parseFloat(volumeSlider.value) * 100)}%`;
+        });
+
+        function toggleAudio() {
+            if (!('speechSynthesis' in window)) return;
+
+            isAudioEnabled = !isAudioEnabled;
+            audioToggleBtn.setAttribute('aria-pressed', String(isAudioEnabled));
+
+            if (isAudioEnabled) {
+                audioToggleBtn.className = 'btn btn-audio-active';
+                audioToggleBtn.innerHTML = '<i class="fa-solid fa-volume-high" aria-hidden="true"></i> Browser Audio Active';
+                audioStateText.innerHTML = '<i class="fa-solid fa-volume-high" aria-hidden="true"></i> Audio Enabled';
+                speak('Pantry assistant ready for voice announcements');
+            } else {
+                audioToggleBtn.className = 'btn btn-secondary';
+                audioToggleBtn.innerHTML = '<i class="fa-solid fa-volume-xmark" aria-hidden="true"></i> Enable browser audio';
+                audioStateText.innerHTML = '<i class="fa-solid fa-volume-xmark" aria-hidden="true"></i> Audio Muted';
+                window.speechSynthesis.cancel();
+            }
+        }
+
+        audioToggleBtn.addEventListener('click', toggleAudio);
+
+        function speak(text) {
+            if (!isAudioEnabled || !text || !('speechSynthesis' in window)) return;
+
+            try {
+                window.speechSynthesis.cancel();
+                const utterance = new SpeechSynthesisUtterance(text);
+                if (selectedVoice) {
+                    utterance.voice = selectedVoice;
+                    utterance.lang = selectedVoice.lang || 'en-US';
+                } else {
+                    utterance.lang = 'en-US';
+                }
+                utterance.rate = parseFloat(rateSlider.value);
+                utterance.volume = parseFloat(volumeSlider.value);
+                window.speechSynthesis.speak(utterance);
+                lastSpokenMessage = text;
+            } catch (err) {
+                console.error(err);
+            }
+        }
+
+        forceDetectBtn.addEventListener('click', () => {
+            if (!isAudioEnabled) toggleAudio();
+            forceDetectBtn.disabled = true;
+            forceDetectBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> Analyzing...';
+            systemStatus.innerHTML = '<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> Analyzing image...';
+
+            fetch('/api/force_detection', { method: 'POST' })
+                .then(res => {
+                    if (!res.ok) throw new Error("Error in forced detection");
+                    return res.json();
+                })
+                .then(data => {
+                    if (data && data.detection) {
+                        // Reset lastSpokenDetection so forced detection is ALWAYS spoken aloud
+                        lastSpokenDetection = "";
+                        applyTelemetry({
+                            distance: data.distance > 0 ? data.distance : 300,
+                            status: 'Forced detection completed',
+                            time: data.time || 0.15,
+                            detection: data.detection
+                        });
+                    }
+                })
+                .catch(err => {
+                    console.error(err);
+                    speak('Could not complete forced detection. Check camera feed.');
+                })
+                .finally(() => {
+                    forceDetectBtn.disabled = false;
+                    forceDetectBtn.innerHTML = '<i class="fa-solid fa-bolt" aria-hidden="true"></i> Force detection';
+                });
+        });
+
+        repeatBtn.addEventListener('click', () => {
+            if (!isAudioEnabled) toggleAudio();
+            if (lastSpokenMessage) {
+                speak(lastSpokenMessage);
+            } else {
+                speak('No previous identification to repeat');
+            }
+        });
+
+        testVoiceBtn.addEventListener('click', () => {
+            if (!isAudioEnabled) toggleAudio();
+            speak('Voice synthesis test completed successfully');
+        });
+
+        function updateDistance(dist) {
+            if (typeof dist === 'number' && dist > 0) {
+                distanceReadout.textContent = dist;
+                const ratio = Math.min(100, Math.max(0, (dist / 600) * 100));
+                rangeMarker.style.left = `${ratio}%`;
+
+                if (dist >= 200 && dist <= 400) {
+                    targetBox.classList.add('active-range');
+                } else {
+                    targetBox.classList.remove('active-range');
+                }
+            } else {
+                distanceReadout.textContent = '--';
+                rangeMarker.style.left = '0%';
+                targetBox.classList.remove('active-range');
+            }
+        }
+
+        function appendHistory(title, type, meta) {
+            const timeStr = new Date().toLocaleTimeString();
+            recognitionHistory.unshift({ title, type, meta, timeStr });
+            if (recognitionHistory.length > 25) recognitionHistory.pop();
+
+            historyTotal.innerHTML = `<i class="fa-solid fa-list-check" aria-hidden="true"></i> ${recognitionHistory.length} events`;
+
+            historyContainer.innerHTML = '';
+            recognitionHistory.forEach((item, index) => {
+                const row = document.createElement('div');
+                row.className = 'history-entry';
+
+                const textCol = document.createElement('div');
+                textCol.style.overflow = 'hidden';
+
+                const titleEl = document.createElement('div');
+                titleEl.className = 'history-text';
+                titleEl.textContent = item.title;
+
+                const subEl = document.createElement('div');
+                subEl.className = 'history-sub';
+                subEl.textContent = `${item.type.toUpperCase()} | ${item.timeStr} | ${item.meta}`;
+
+                textCol.appendChild(titleEl);
+                textCol.appendChild(subEl);
+
+                const replayBtn = document.createElement('button');
+                replayBtn.type = 'button';
+                replayBtn.className = 'btn btn-secondary';
+                replayBtn.style.padding = 'var(--space-1) var(--space-2)';
+                replayBtn.style.fontSize = '0.75rem';
+                replayBtn.innerHTML = '<i class="fa-solid fa-volume-high" aria-hidden="true"></i> Listen';
+                replayBtn.addEventListener('click', () => {
+                    if (!isAudioEnabled) toggleAudio();
+                    const phrase = item.type === 'model' ? `Detected: ${item.title}` : `Text detected: ${item.title}`;
+                    speak(phrase);
+                });
+
+                row.appendChild(textCol);
+                row.appendChild(replayBtn);
+                historyContainer.appendChild(row);
+            });
+        }
+
+        function applyTelemetry(data) {
+            updateDistance(data.distance);
+            if (typeof data.camera_opened === 'boolean' && !data.camera_opened) {
+                systemStatus.innerHTML = '<i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Camera Offline (Select Device)';
+                systemStatus.style.borderColor = 'var(--accent-danger)';
+                systemStatus.style.color = 'var(--accent-danger)';
+            } else {
+                systemStatus.innerHTML = `<i class="fa-solid fa-circle-dot" aria-hidden="true"></i> ${data.status || 'Scanning'}`;
+                systemStatus.style.borderColor = 'var(--border-default)';
+                systemStatus.style.color = 'var(--text-secondary)';
+            }
+            if (typeof data.time === 'number') {
+                resultTime.textContent = `${data.time.toFixed(3)} s`;
+            }
+
+            if (typeof data.camera_index === 'number' && data.camera_index !== currentCameraIndex) {
+                currentCameraIndex = data.camera_index;
+                if (cameraSelect.value !== String(currentCameraIndex)) {
+                    cameraSelect.value = String(currentCameraIndex);
+                }
+            }
+
+            if (data.detection && data.detection.id && data.detection.id !== lastHandledId) {
+                lastHandledId = data.detection.id;
+                const d = data.detection;
+                resultTimestamp.textContent = new Date().toLocaleTimeString();
+
+                const currentText = (d.type === 'model' ? (d.label || '') : (d.label || d.text || '')).trim();
+                const isSameAsPrevious = lastSpokenDetection !== "" && (currentText.toLowerCase() === lastSpokenDetection.toLowerCase());
+
+                if (d.type === 'model') {
+                    resultBadge.className = 'badge badge-model';
+                    resultBadge.innerHTML = '<i class="fa-solid fa-brain" aria-hidden="true"></i> Edge Impulse Model';
+                    resultValue.textContent = d.label;
+                    resultDetail.textContent = `Confidence: ${Math.round((d.score || 0) * 100)}%`;
+
+                    const phrase = d.spoken_text || `Detected: ${d.label}`;
+                    lastSpokenMessage = phrase;
+
+                    if (!isSameAsPrevious) {
+                        appendHistory(d.label, 'model', `Confidence: ${(d.score || 0).toFixed(2)}`);
+                        speak(phrase);
+                        lastSpokenDetection = currentText;
+                    }
+                } else if (d.type === 'ocr') {
+                    resultBadge.className = 'badge badge-ocr';
+                    resultBadge.innerHTML = '<i class="fa-solid fa-font" aria-hidden="true"></i> RapidOCR Engine';
+                    resultValue.textContent = d.label || d.text;
+                    resultDetail.textContent = 'Fallback Text Reading';
+
+                    const phrase = d.spoken_text || `Text detected: ${d.label || d.text}`;
+                    lastSpokenMessage = phrase;
+
+                    if (!isSameAsPrevious) {
+                        appendHistory(d.label || d.text, 'ocr', 'Extracted Packaging Text');
+                        speak(phrase);
+                        lastSpokenDetection = currentText;
+                    }
+                }
+            }
+        }
+
+        function poll() {
+            fetch('/telemetry')
+                .then(res => {
+                    if (!res.ok) throw new Error(res.statusText);
+                    return res.json();
+                })
+                .then(data => applyTelemetry(data))
+                .catch(() => { });
+        }
+
+        simModelBtn.addEventListener('click', () => {
+            applyTelemetry({
+                distance: 300,
+                status: 'Object stable at 300 mm. Evaluating...',
+                result: 'Model: Canned Chickpeas (0.94)',
+                time: 0.128,
+                detection: {
+                    id: Date.now(),
+                    type: 'model',
+                    label: 'Canned Chickpeas',
+                    score: 0.94,
+                    text: 'Model: Canned Chickpeas (0.94)',
+                    spoken_text: 'Detected: Canned Chickpeas',
+                    timestamp: Date.now() / 1000
+                }
+            });
+        });
+
+        simOcrBtn.addEventListener('click', () => {
+            applyTelemetry({
+                distance: 310,
+                status: 'Confidence low (0.32). Running OCR...',
+                result: 'OCR Fallback: ORGANIC TOMATO SAUCE 350G',
+                time: 0.245,
+                detection: {
+                    id: Date.now(),
+                    type: 'ocr',
+                    label: 'ORGANIC TOMATO SAUCE 350G',
+                    score: 0.0,
+                    text: 'OCR Fallback: ORGANIC TOMATO SAUCE 350G',
+                    spoken_text: 'Text detected: ORGANIC TOMATO SAUCE 350G',
+                    timestamp: Date.now() / 1000
+                }
+            });
+        });
+
+        window.addEventListener('DOMContentLoaded', () => {
+            loadCameras();
+            loadVoices();
+            if (window.speechSynthesis && window.speechSynthesis.onvoiceschanged !== undefined) {
+                window.speechSynthesis.onvoiceschanged = loadVoices;
+            }
+            setInterval(poll, 100);
+        });
+    </script>
+</body>
+
+</html>
