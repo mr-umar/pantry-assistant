@@ -195,7 +195,7 @@ sudo tailscale up
 
 ## 3D Case
 
-Check the `3D/` folder for STL 3D printable chassis designs.
+Check the `3D/` folder for STL 3D printable chassis designs (including the redesigned support-free `3D/Mk2/` enclosure).
 
 ---
 
@@ -207,3 +207,7 @@ Parts of the code and documentation in this repository were generated or refined
 Developed for the **Hackestiu 2026** competition.
 * Source code is licensed under the **MIT License**.
 * Food packaging product data is provided by **[Open Food Facts](https://world.openfoodfacts.org/)** under the **[Open Database License (ODbL) v1.0](https://opendatacommons.org/licenses/odbl/1-0/)**.
+
+---
+
+*The Mk II 3D case design was created with the assistance of AI.*
